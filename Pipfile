@@ -7,8 +7,11 @@ name = "pypi"
 django = "*"
 mysqlclient = "*"
 python-dotenv = "*"
+djangorestframework-simplejwt = "*"
 
 [dev-packages]
+pytest = "*"
+pytest-django = "*"
 
 [requires]
 python_version = "3.13"

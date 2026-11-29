@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+
+    <div class="card shadow-sm">
+        <div class="card-header">
+            <h4>Product Details</h4>
+        </div>
+
+        <div class="card-body">
+            <h5>{{ product.name }}</h5>
+
+            <p><strong>Category:</strong> {{ product.category.name }}</p>
+            <p><strong>Unit Price:</strong> {{ product.unit_price }}</p>
+            <p><strong>Available Quantity:</strong> {{ product.quantity }}</p>
+            <p><strong>Reorder Level:</strong> {{ product.reorder_level }}</p>
+
+            <p>
+                <strong>Status:</strong>
+                {% if product.is_active %}
+                    <span class="badge bg-success">Active</span>
+                {% else %}
+                    <span class="badge bg-secondary">Archived</span>
+                {% endif %}
+            </p>
+
+            <p><strong>Created:</strong> {{ product.created_at }}</p>
+            <p><strong>Last Updated:</strong> {{ product.updated_at }}</p>
+
+            {% if is_manager %}
+                <hr>
+
+                {% if product.is_active %}
+                    <a href="{% url 'product_update' product.pk %}"
+                       class="btn btn-primary">Edit Product</a>
+
+                    <a href="{% url 'receive_stock' product.pk %}"
+                       class="btn btn-success">Receive Stock</a>
+
+                    <a href="{% url 'adjust_stock' product.pk %}"
+                       class="btn btn-warning">Adjust Stock</a>
+
+                    <form method="POST"
+                          action="{% url 'product_archive' product.pk %}"
+                          class="d-inline">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-secondary">
+                            Archive
+                        </button>
+                    </form>
+
+                {% else %}
+                    <form method="POST"
+                          action="{% url 'product_restore' product.pk %}"
+                          class="d-inline">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-success">
+                            Restore
+                        </button>
+                    </form>
+
+                    <form method="POST"
+                          action="{% url 'product_delete' product.pk %}"
+                          class="d-inline">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger">
+                            Delete Permanently
+                        </button>
+                    </form>
+                {% endif %}
+            {% endif %}
+
+            <a href="{% url 'product_list' %}"
+               class="btn btn-outline-dark">Back to Products</a>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

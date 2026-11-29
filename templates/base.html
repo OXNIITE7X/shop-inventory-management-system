@@ -58,22 +58,12 @@
                             </a>
                         </li>
 
-                        {% if user.is_superuser %}
+                        {% if is_manager %}
                             <li class="nav-item">
                                 <a class="nav-link" href="{% url 'reports_dashboard' %}">
                                     Reports
                                 </a>
                             </li>
-                        {% else %}
-                            {% for group in user.groups.all %}
-                                {% if group.name == 'Manager' %}
-                                    <li class="nav-item">
-                                        <a class="nav-link" href="{% url 'reports_dashboard' %}">
-                                            Reports
-                                        </a>
-                                    </li>
-                                {% endif %}
-                            {% endfor %}
                         {% endif %}
 
                     </ul>

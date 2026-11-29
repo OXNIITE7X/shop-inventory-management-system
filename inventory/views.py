@@ -1,57 +1,94 @@
-from django.shortcuts import render, redirect
-from inventory.models import Product, Category
-from inventory.forms import ProductForm
+from django.shortcuts import get_object_or_404, redirect
 from django.core.exceptions import ValidationError
-from inventory.services import create_product, update_product, archive_product
-from django.contrib.auth.decorators import login_required
-from django.contrib.auth.decorators import user_passes_test
 from django.core.paginator import Paginator
+from django.db.models import F
+from django.contrib import messages
+from django.urls import reverse_lazy
+from django.views import View
+from django.views.generic import ListView, FormView, UpdateView, DetailView
 
-# Create your views here.
+from inventory.models import Product, Category
+from inventory.forms import (
+    ProductForm,
+    ReceiveStockForm,
+    AdjustStockForm
+)
+from inventory.services import (
+    create_product,
+    update_product,
+    archive_product,
+    receive_stock,
+    adjust_stock,
+    restore_product,
+    delete_product
+)
 
-def is_manager(user):
-    return user.is_superuser or user.groups.filter(name='Manager').exists()
+from accounts.mixins import (
+    StaffRequiredMixin,
+    ManagerRequiredMixin,
+)
 
-@login_required
-def product_list(request):
-    products = Product.objects.filter(is_active=True)
-    categories = Category.objects.all()
 
-    search_query = request.GET.get('search', '')
-    category_id = request.GET.get('category', '')
-    stock_status = request.GET.get('stock_status', '')
+# PRODUCT LIST
 
-    if search_query:
-        products = products.filter(name__icontains=search_query)
+class ProductListView(StaffRequiredMixin, ListView):
+    model = Product
+    template_name = 'inventory/product_list.html'
+    context_object_name = 'products'
+    paginate_by = 10
 
-    if category_id:
-        products = products.filter(category_id=category_id)
+    def get_queryset(self):
+        products = Product.objects.filter(is_active=True)
 
-    if stock_status == 'low':
-        products = products.filter(quantity__lte=F('reorder_level'))
+        search_query = self.request.GET.get('search', '')
+        category_id = self.request.GET.get('category', '')
+        stock_status = self.request.GET.get('stock_status', '')
 
-    elif stock_status == 'in':
-        products = products.filter(quantity__gt=F('reorder_level'))
+        if search_query:
+            products = products.filter(
+                name__icontains=search_query
+            )
 
-    paginator = Paginator(products, 10)
-    page_number = request.GET.get('page')
-    products = paginator.get_page(page_number)
+        if category_id:
+            products = products.filter(
+                category_id=category_id
+            )
 
-    return render(request, 'inventory/product_list.html', {
-        'products': products,
-        'categories': categories,
-        'is_manager': is_manager(request.user),
-        'search_query': search_query,
-        'selected_category': category_id,
-        'stock_status': stock_status
-    })
+        if stock_status == 'low':
+            products = products.filter(
+                quantity__lte=F('reorder_level')
+            )
 
-@login_required
-@user_passes_test(is_manager)
-def product_create(request):
-    form = ProductForm(request.POST or None)
+        elif stock_status == 'in':
+            products = products.filter(
+                quantity__gt=F('reorder_level')
+            )
 
-    if request.method == 'POST' and form.is_valid():
+        return products.order_by('name')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        context['categories'] = Category.objects.all()
+        context['search_query'] = self.request.GET.get('search', '')
+        context['selected_category'] = self.request.GET.get(
+            'category', ''
+        )
+        context['stock_status'] = self.request.GET.get(
+            'stock_status', ''
+        )
+
+        return context
+
+
+# CREATE PRODUCT
+
+class ProductCreateView(ManagerRequiredMixin, FormView):
+    template_name = 'inventory/product_form.html'
+    form_class = ProductForm
+    success_url = reverse_lazy('product_list')
+
+    def form_valid(self, form):
         try:
             create_product(
                 name=form.cleaned_data['name'],
@@ -59,55 +96,193 @@ def product_create(request):
                 unit_price=form.cleaned_data['unit_price'],
                 reorder_level=form.cleaned_data['reorder_level']
             )
-            return redirect('product_list')
+
+            messages.success(
+                self.request,
+                'Product created successfully.'
+            )
+
+            return super().form_valid(form)
 
         except ValidationError as error:
             form.add_error(None, error)
+            return self.form_invalid(form)
 
-    return render(request, 'inventory/product_form.html', {'form': form})
 
-@login_required
-@user_passes_test(is_manager)
-def product_update(request, pk):
-    product = Product.objects.get(pk=pk)
+# UPDATE PRODUCT
 
-    form = ProductForm(request.POST or None, instance=product)
+class ProductUpdateView(ManagerRequiredMixin, UpdateView):
+    model = Product
+    form_class = ProductForm
+    template_name = 'inventory/product_form.html'
+    success_url = reverse_lazy('product_list')
 
-    if request.method == 'POST' and form.is_valid():
+    def form_valid(self, form):
         try:
             update_product(
-                product=product,
+                product=self.object,
                 name=form.cleaned_data['name'],
                 category=form.cleaned_data['category'],
                 unit_price=form.cleaned_data['unit_price'],
                 reorder_level=form.cleaned_data['reorder_level']
             )
 
-            return redirect('product_list')
+            messages.success(
+                self.request,
+                'Product updated successfully.'
+            )
+
+            return redirect(self.get_success_url())
 
         except ValidationError as error:
             form.add_error(None, error)
+            return self.form_invalid(form)
 
-    return render(request, 'inventory/product_form.html', {
-        'form': form,
-        'title': 'Update Product'
-    })
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['title'] = 'Update Product'
+        return context
 
-@login_required
-@user_passes_test(is_manager)
-def product_archive(request, pk):
-    if request.method == 'POST':
-        product = Product.objects.get(pk=pk)
+
+# ARCHIVE PRODUCT
+
+class ProductArchiveView(ManagerRequiredMixin, View):
+
+    def post(self, request, pk):
+        product = get_object_or_404(Product, pk=pk)
 
         try:
             archive_product(product)
-            return redirect('product_list')
+
+            messages.success(
+                request,
+                'Product archived successfully.'
+            )
 
         except ValidationError as error:
-            return render(request, 'inventory/product_list.html', {
-                'products': Product.objects.filter(is_active=True),
-                'is_manager': is_manager(request.user),
-                'error': error
-            })
+            messages.error(request, str(error))
 
-    return redirect('product_list')
+        return redirect('product_list')
+
+
+# RECEIVE STOCK
+
+class ReceiveStockView(ManagerRequiredMixin, FormView):
+    template_name = 'inventory/stock_form.html'
+    form_class = ReceiveStockForm
+    success_url = reverse_lazy('product_list')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        context['product'] = get_object_or_404(
+            Product,
+            pk=self.kwargs['pk']
+        )
+
+        context['title'] = 'Receive Stock'
+
+        return context
+
+    def form_valid(self, form):
+        product = get_object_or_404(
+            Product,
+            pk=self.kwargs['pk']
+        )
+
+        try:
+            receive_stock(
+                product=product,
+                quantity=form.cleaned_data['quantity'],
+                created_by=self.request.user,
+                note=form.cleaned_data['note']
+            )
+
+            messages.success(
+                self.request,
+                'Stock received successfully.'
+            )
+
+            return super().form_valid(form)
+
+        except ValidationError as error:
+            form.add_error(None, error)
+            return self.form_invalid(form)
+
+
+# ADJUST STOCK
+
+class AdjustStockView(ManagerRequiredMixin, FormView):
+    template_name = 'inventory/stock_form.html'
+    form_class = AdjustStockForm
+    success_url = reverse_lazy('product_list')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        context['product'] = get_object_or_404(
+            Product,
+            pk=self.kwargs['pk']
+        )
+
+        context['title'] = 'Adjust Stock'
+
+        return context
+
+    def form_valid(self, form):
+        product = get_object_or_404(
+            Product,
+            pk=self.kwargs['pk']
+        )
+
+        try:
+            adjust_stock(
+                product=product,
+                new_quantity=form.cleaned_data['new_quantity'],
+                created_by=self.request.user,
+                note=form.cleaned_data['note']
+            )
+
+            messages.success(
+                self.request,
+                'Stock adjusted successfully.'
+            )
+
+            return super().form_valid(form)
+
+        except ValidationError as error:
+            form.add_error(None, error)
+            return self.form_invalid(form)
+
+# RESTORE PRODUCT
+class ProductRestoreView(ManagerRequiredMixin, View):
+    def post(self, request, pk):
+        product = get_object_or_404(Product, pk=pk)
+
+        try:
+            restore_product(product)
+            messages.success(request, 'Product restored successfully.')
+        except ValidationError as error:
+            messages.error(request, str(error))
+
+        return redirect('product_list')
+
+
+# DELETE PRODUCT
+class ProductDeleteView(ManagerRequiredMixin, View):
+    def post(self, request, pk):
+        product = get_object_or_404(Product, pk=pk)
+
+        try:
+            delete_product(product)
+            messages.success(request, 'Product deleted successfully.')
+        except ValidationError as error:
+            messages.error(request, str(error))
+
+        return redirect('product_list')
+
+# PRODUCT DETAIL
+class ProductDetailView(StaffRequiredMixin, DetailView):
+    model = Product
+    template_name = 'inventory/product_detail.html'
+    context_object_name = 'product'
