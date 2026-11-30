@@ -114,8 +114,14 @@
                         {% for sale in sales %}
 
                             <tr>
+                                <!-- Clickable Sale Reference -->
                                 <td class="fw-semibold">
-                                    #{{ sale.id }}
+                                    <a
+                                        href="{% url 'sale_detail' sale.pk %}"
+                                        class="text-decoration-none"
+                                    >
+                                        {{ sale.number }}
+                                    </a>
                                 </td>
 
                                 <td>
@@ -157,7 +163,7 @@
 
                                             <form
                                                 method="POST"
-                                                action="{% url 'sale_cancel' sale.id %}"
+                                                action="{% url 'sale_cancel' sale.pk %}"
                                                 onsubmit="return confirm('Are you sure you want to cancel this sale?');"
                                             >
                                                 {% csrf_token %}
@@ -224,9 +230,7 @@
 
                     <ul class="pagination justify-content-center mb-0">
 
-                        <!-- Previous -->
                         {% if sales.has_previous %}
-
                             <li class="page-item">
                                 <a
                                     class="page-link"
@@ -235,34 +239,24 @@
                                     Previous
                                 </a>
                             </li>
-
                         {% else %}
-
                             <li class="page-item disabled">
                                 <span class="page-link">Previous</span>
                             </li>
-
                         {% endif %}
 
-                        <!-- Page Numbers -->
                         {% for number in sales.paginator.page_range %}
-
                             <li class="page-item {% if sales.number == number %}active{% endif %}">
-
                                 <a
                                     class="page-link"
                                     href="?search={{ search_query|urlencode }}&status={{ status_filter|urlencode }}&date={{ date_filter|urlencode }}&page={{ number }}"
                                 >
                                     {{ number }}
                                 </a>
-
                             </li>
-
                         {% endfor %}
 
-                        <!-- Next -->
                         {% if sales.has_next %}
-
                             <li class="page-item">
                                 <a
                                     class="page-link"
@@ -271,13 +265,10 @@
                                     Next
                                 </a>
                             </li>
-
                         {% else %}
-
                             <li class="page-item disabled">
                                 <span class="page-link">Next</span>
                             </li>
-
                         {% endif %}
 
                     </ul>

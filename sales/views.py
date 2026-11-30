@@ -1,104 +1,87 @@
-from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
-from django.core.exceptions import ValidationError
-from django.contrib.auth.decorators import login_required, user_passes_test
-from sales.forms import SaleForm
+from django.shortcuts import get_object_or_404, redirect
+from django.views import View
+from django.views.generic import DetailView, FormView, ListView
+
+from accounts.mixins import ManagerRequiredMixin, StaffRequiredMixin
+from inventory.exceptions import StateConflictError, StockError
+from sales.forms import SaleFilterForm, SaleForm
 from sales.models import Sale
-from sales.services import record_sale, cancel_sale
-from django.core.paginator import Paginator
+from sales.services import cancel_sale, list_sales, record_sale
 
 
-# Check user roles
-def is_manager(user):
-    return user.is_superuser or user.groups.filter(name='Manager').exists()
+class SaleCreateView(StaffRequiredMixin, FormView):
+    form_class = SaleForm
+    template_name = "sales/sale_form.html"
 
-
-def is_cashier(user):
-    return user.groups.filter(name='Cashier').exists()
-
-
-def is_staff_member(user):
-    return is_manager(user) or is_cashier(user)
-
-
-@login_required
-@user_passes_test(is_staff_member)
-def sale_create(request):
-    form = SaleForm(request.POST or None)
-
-    if request.method == 'POST' and form.is_valid():
+    def form_valid(self, form):
         try:
-            record_sale(
-                product=form.cleaned_data['product'],
-                quantity=form.cleaned_data['quantity'],
-                created_by=request.user,
-                note=form.cleaned_data['note']
+            sale = record_sale(
+                product=form.cleaned_data["product"],
+                quantity=form.cleaned_data["quantity"],
+                created_by=self.request.user,
+                note=form.cleaned_data["note"]
             )
+        except StockError as error:
+            form.add_error(error.field, str(error))
+            return self.form_invalid(form)
 
-            messages.success(request, 'Sale recorded successfully.')
-            return redirect('sale_list')
-
-        except ValidationError as error:
-            form.add_error(None, error)
-
-    return render(request, 'sales/sale_form.html', {
-        'form': form
-    })
+        messages.success(self.request, f"Sale {sale.number} recorded.")
+        return redirect(sale)
 
 
-@login_required
-@user_passes_test(is_staff_member)
-def sale_list(request):
-    sales = Sale.objects.select_related(
-        'product',
-        'created_by'
-    ).order_by('-created_at')
+class SaleListView(StaffRequiredMixin, ListView):
+    template_name = "sales/sale_list.html"
+    context_object_name = "sales"
+    paginate_by = 20
 
-    if not is_manager(request.user):
-        sales = sales.filter(created_by=request.user)
+    def get_queryset(self):
+        self.filter_form = SaleFilterForm(self.request.GET or None)
 
-    search_query = request.GET.get('search', '')
-    status_filter = request.GET.get('status', '')
-    date_filter = request.GET.get('date', '')
+        if self.filter_form.is_valid():
+            filters = self.filter_form.cleaned_data
+        else:
+            filters = {}
 
-    if search_query:
-        sales = sales.filter(
-            product__name__icontains=search_query
+        return list_sales(
+            status=filters.get("status"),
+            search=filters.get("search"),
+            date=filters.get("date")
         )
 
-    if status_filter:
-        sales = sales.filter(status=status_filter)
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
 
-    if date_filter:
-        sales = sales.filter(created_at__date=date_filter)
+        context["filter_form"] = self.filter_form
+        context["search_query"] = self.request.GET.get("search", "")
+        context["status_filter"] = self.request.GET.get("status", "")
+        context["date_filter"] = self.request.GET.get("date", "")
 
-    paginator = Paginator(sales, 10)
-    page_number = request.GET.get('page')
-    sales = paginator.get_page(page_number)
+        return context
 
-    return render(request, 'sales/sale_list.html', {
-        'sales': sales,
-        'is_manager': is_manager(request.user),
-        'search_query': search_query,
-        'status_filter': status_filter,
-        'date_filter': date_filter
-    })
+class SaleDetailView(StaffRequiredMixin, DetailView):
+    template_name = "sales/sale_detail.html"
 
-@login_required
-@user_passes_test(is_manager)
-def sale_cancel(request, pk):
-    if request.method == 'POST':
+    def get_queryset(self):
+        return list_sales()
+
+
+class SaleCancelView(ManagerRequiredMixin, View):
+    http_method_names = ["post"]
+
+    def post(self, request, pk):
         sale = get_object_or_404(Sale, pk=pk)
 
         try:
-            cancel_sale(
-                sale=sale,
-                cancelled_by=request.user
-            )
+            cancel_sale(sale, request.user)
 
-            messages.success(request, 'Sale cancelled successfully.')
-
-        except ValidationError as error:
+        except StateConflictError as error:
             messages.error(request, str(error))
 
-    return redirect('sale_list')
+        else:
+            messages.success(
+                request,
+                f"Sale {sale.number} cancelled and stock restored."
+            )
+
+        return redirect(sale)

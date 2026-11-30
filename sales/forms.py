@@ -1,5 +1,6 @@
 from django import forms
 from inventory.models import Product
+from sales.models import Sale
 
 
 class SaleForm(forms.Form):
@@ -12,4 +13,20 @@ class SaleForm(forms.Form):
     note = forms.CharField(
         required=False,
         widget=forms.Textarea
+    )
+
+
+class SaleFilterForm(forms.Form):
+    search = forms.CharField(
+        required=False
+    )
+
+    status = forms.ChoiceField(
+        choices=[('', 'All statuses')] + Sale.STATUS_CHOICES,
+        required=False
+    )
+
+    date = forms.DateField(
+        required=False,
+        widget=forms.DateInput(attrs={'type': 'date'})
     )

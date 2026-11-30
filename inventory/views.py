@@ -162,7 +162,7 @@ class ProductArchiveView(ManagerRequiredMixin, View):
         except ValidationError as error:
             messages.error(request, str(error))
 
-        return redirect('product_list')
+        return redirect('inventory:product_list')
 
 
 # RECEIVE STOCK
@@ -240,6 +240,7 @@ class AdjustStockView(ManagerRequiredMixin, FormView):
                 product=product,
                 new_quantity=form.cleaned_data['new_quantity'],
                 created_by=self.request.user,
+                reason=form.cleaned_data['reason'],
                 note=form.cleaned_data['note']
             )
 
@@ -265,7 +266,7 @@ class ProductRestoreView(ManagerRequiredMixin, View):
         except ValidationError as error:
             messages.error(request, str(error))
 
-        return redirect('product_list')
+        return redirect('inventory:product_list')
 
 
 # DELETE PRODUCT
@@ -279,7 +280,7 @@ class ProductDeleteView(ManagerRequiredMixin, View):
         except ValidationError as error:
             messages.error(request, str(error))
 
-        return redirect('product_list')
+        return redirect('inventory:product_list')
 
 # PRODUCT DETAIL
 class ProductDetailView(StaffRequiredMixin, DetailView):
