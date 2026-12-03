@@ -1,0 +1,20 @@
+$kind: http-request
+url: "{{baseUrl}}/api/products/{{productId}}"
+method: PATCH
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "unit_price": "14.00"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{cashierToken}}"
+scripts:
+  - type: afterResponse
+    code: pm.test("Cashier edit forbidden", function () { pm.response.to.have.status(403); });
+    language: text/javascript
+order: 6000

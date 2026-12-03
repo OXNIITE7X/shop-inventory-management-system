@@ -1,0 +1,23 @@
+$kind: http-request
+url: "{{baseUrl}}/api/products/{{productId}}"
+method: PATCH
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "unit_price": "13.00",
+      "reorder_level": 8
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{managerToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Product updated", function () { pm.response.to.have.status(200); });
+      pm.expect(pm.response.json().unit_price).to.eql("13.00");
+    language: text/javascript
+order: 5000

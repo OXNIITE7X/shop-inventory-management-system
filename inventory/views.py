@@ -6,6 +6,7 @@ from django.contrib import messages
 from django.urls import reverse_lazy
 from django.views import View
 from django.views.generic import ListView, FormView, UpdateView, DetailView
+from inventory.exceptions import StateConflictError
 
 from inventory.models import Product, Category
 from inventory.forms import (
@@ -38,21 +39,24 @@ class ProductListView(StaffRequiredMixin, ListView):
     paginate_by = 10
 
     def get_queryset(self):
-        products = Product.objects.filter(is_active=True)
+        product_status = self.request.GET.get(
+            'product_status', 'active'
+        )
+
+        if product_status == 'archived':
+            products = Product.objects.filter(is_active=False)
+        else:
+            products = Product.objects.filter(is_active=True)
 
         search_query = self.request.GET.get('search', '')
         category_id = self.request.GET.get('category', '')
         stock_status = self.request.GET.get('stock_status', '')
 
         if search_query:
-            products = products.filter(
-                name__icontains=search_query
-            )
+            products = products.filter(name__icontains=search_query)
 
         if category_id:
-            products = products.filter(
-                category_id=category_id
-            )
+            products = products.filter(category_id=category_id)
 
         if stock_status == 'low':
             products = products.filter(
@@ -77,6 +81,9 @@ class ProductListView(StaffRequiredMixin, ListView):
         context['stock_status'] = self.request.GET.get(
             'stock_status', ''
         )
+        context['product_status'] = self.request.GET.get(
+            'product_status', 'active'
+        )
 
         return context
 
@@ -86,7 +93,7 @@ class ProductListView(StaffRequiredMixin, ListView):
 class ProductCreateView(ManagerRequiredMixin, FormView):
     template_name = 'inventory/product_form.html'
     form_class = ProductForm
-    success_url = reverse_lazy('product_list')
+    success_url = reverse_lazy('inventory:product_list')
 
     def form_valid(self, form):
         try:
@@ -115,7 +122,7 @@ class ProductUpdateView(ManagerRequiredMixin, UpdateView):
     model = Product
     form_class = ProductForm
     template_name = 'inventory/product_form.html'
-    success_url = reverse_lazy('product_list')
+    success_url = reverse_lazy('inventory:product_list')
 
     def form_valid(self, form):
         try:
@@ -170,7 +177,7 @@ class ProductArchiveView(ManagerRequiredMixin, View):
 class ReceiveStockView(ManagerRequiredMixin, FormView):
     template_name = 'inventory/stock_form.html'
     form_class = ReceiveStockForm
-    success_url = reverse_lazy('product_list')
+    success_url = reverse_lazy('inventory:product_list')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -215,7 +222,7 @@ class ReceiveStockView(ManagerRequiredMixin, FormView):
 class AdjustStockView(ManagerRequiredMixin, FormView):
     template_name = 'inventory/stock_form.html'
     form_class = AdjustStockForm
-    success_url = reverse_lazy('product_list')
+    success_url = reverse_lazy('inventory:product_list')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -277,7 +284,7 @@ class ProductDeleteView(ManagerRequiredMixin, View):
         try:
             delete_product(product)
             messages.success(request, 'Product deleted successfully.')
-        except ValidationError as error:
+        except (ValidationError, StateConflictError) as error:
             messages.error(request, str(error))
 
         return redirect('inventory:product_list')

@@ -1,0 +1,23 @@
+$kind: http-request
+url: "{{baseUrl}}/api/token"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "username": "{{cashierUsername}}",
+      "password": "{{cashierPassword}}"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Login successful", function () { pm.response.to.have.status(200); });
+      const data = pm.response.json();
+      pm.expect(data).to.have.property("access");
+      pm.environment.set("cashierToken", data.access);
+    language: text/javascript
+order: 2000

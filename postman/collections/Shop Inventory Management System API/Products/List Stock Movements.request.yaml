@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/api/products/{{productId}}/movements"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{managerToken}}"
+scripts:
+  - type: afterResponse
+    code: pm.test("Stock movements returned", function () { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.be.an("array"); });
+    language: text/javascript
+order: 11000

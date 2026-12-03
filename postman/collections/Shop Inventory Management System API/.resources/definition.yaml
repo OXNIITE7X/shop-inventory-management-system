@@ -1,0 +1,15 @@
+$kind: collection
+description: Postman tests for the Shop Inventory Management System. Set the collection variables before running. Run requests in order where later requests depend on IDs created earlier.
+variables:
+  baseUrl: http://127.0.0.1:8000
+  managerUsername: manager_username
+  managerPassword: manager_password
+  cashierUsername: cashier_username
+  cashierPassword: cashier_password
+  categoryId: "1"
+  cashierToken: ""
+  refreshToken: ""
+  productId: ""
+  productName: ""
+  saleId: ""
+  managerToken: ""

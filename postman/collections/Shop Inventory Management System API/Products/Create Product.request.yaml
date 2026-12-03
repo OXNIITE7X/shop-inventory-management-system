@@ -1,0 +1,29 @@
+$kind: http-request
+url: "{{baseUrl}}/api/products"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Rice {{$timestamp}}",
+      "category": "{{categoryId}}",
+      "unit_price": "12.50",
+      "quantity": 10,
+      "reorder_level": 5
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{managerToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Product created", function () { pm.response.to.have.status(201); });
+      const p = pm.response.json();
+      pm.expect(p).to.have.property("id");
+      pm.environment.set("productId", p.id);
+      pm.environment.set("productName", p.name);
+    language: text/javascript
+order: 1000

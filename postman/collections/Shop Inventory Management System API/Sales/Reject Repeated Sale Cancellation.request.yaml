@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/api/sales/{{saleId}}/cancel"
+method: POST
+auth:
+  type: bearer
+  credentials:
+    token: "{{managerToken}}"
+scripts:
+  - type: afterResponse
+    code: pm.test("Repeated cancellation rejected", function () { pm.response.to.have.status(409); });
+    language: text/javascript
+order: 8000

@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{baseUrl}}/api/sales"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "product": "{{productId}}",
+      "quantity": 99999
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{managerToken}}"
+scripts:
+  - type: afterResponse
+    code: pm.test("Overselling rejected", function () { pm.response.to.have.status(400); });
+    language: text/javascript
+order: 3000

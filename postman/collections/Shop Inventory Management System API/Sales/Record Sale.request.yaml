@@ -1,0 +1,25 @@
+$kind: http-request
+url: "{{baseUrl}}/api/sales"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "product": "{{productId}}",
+      "quantity": 4
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{managerToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Sale recorded", function () { pm.response.to.have.status(201); });
+      const sale = pm.response.json();
+      pm.environment.set("saleId", sale.id);
+      pm.expect(sale.total).to.eql("52.00");
+    language: text/javascript
+order: 1000

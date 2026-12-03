@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{baseUrl}}/api/reports/summary"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{managerToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Report summary returned", function () { pm.response.to.have.status(200); });
+      const data = pm.response.json();
+      pm.expect(data).to.have.property("stock_value");
+      pm.expect(data).to.have.property("low_stock_products");
+      pm.expect(data).to.have.property("sales");
+      pm.expect(data.sales).to.have.property("total_revenue");
+    language: text/javascript
+order: 1000

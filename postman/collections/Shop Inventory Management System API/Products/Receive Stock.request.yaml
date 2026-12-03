@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{baseUrl}}/api/products/{{productId}}/receive"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "quantity": 5,
+      "note": "Postman stock receipt"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{managerToken}}"
+scripts:
+  - type: afterResponse
+    code: pm.test("Stock receipt accepted", function () { pm.response.to.have.status(200); });
+    language: text/javascript
+order: 7000

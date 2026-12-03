@@ -32,17 +32,17 @@
                 <hr>
 
                 {% if product.is_active %}
-                    <a href="{% url 'product_update' product.pk %}"
+                    <a href="{% url 'inventory:product_edit' product.pk %}"
                        class="btn btn-primary">Edit Product</a>
 
-                    <a href="{% url 'receive_stock' product.pk %}"
+                    <a href="{% url 'inventory:receive_stock' product.pk %}"
                        class="btn btn-success">Receive Stock</a>
 
-                    <a href="{% url 'adjust_stock' product.pk %}"
+                    <a href="{% url 'inventory:adjust_stock' product.pk %}"
                        class="btn btn-warning">Adjust Stock</a>
 
                     <form method="POST"
-                          action="{% url 'product_archive' product.pk %}"
+                          action="{% url 'inventory:product_archive' product.pk %}"
                           class="d-inline">
                         {% csrf_token %}
                         <button type="submit" class="btn btn-secondary">
@@ -52,7 +52,7 @@
 
                 {% else %}
                     <form method="POST"
-                          action="{% url 'product_restore' product.pk %}"
+                          action="{% url 'inventory:product_restore' product.pk %}"
                           class="d-inline">
                         {% csrf_token %}
                         <button type="submit" class="btn btn-success">
@@ -61,7 +61,7 @@
                     </form>
 
                     <form method="POST"
-                          action="{% url 'product_delete' product.pk %}"
+                          action="{% url 'inventory:product_delete' product.pk %}"
                           class="d-inline">
                         {% csrf_token %}
                         <button type="submit" class="btn btn-danger">
@@ -71,7 +71,7 @@
                 {% endif %}
             {% endif %}
 
-            <a href="{% url 'product_list' %}"
+            <a href="{% url 'inventory:product_list' %}"
                class="btn btn-outline-dark">Back to Products</a>
         </div>
     </div>

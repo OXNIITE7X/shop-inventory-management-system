@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/api/sales/{{saleId}}/cancel"
+method: POST
+auth:
+  type: bearer
+  credentials:
+    token: "{{cashierToken}}"
+scripts:
+  - type: afterResponse
+    code: pm.test("Cashier cancellation forbidden", function () { pm.response.to.have.status(403); });
+    language: text/javascript
+order: 6000

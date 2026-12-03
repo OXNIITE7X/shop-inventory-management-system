@@ -145,7 +145,7 @@ MAILERS = {
 
 LOGIN_URL = 'login'
 
-LOGIN_REDIRECT_URL = 'product_list'
+LOGIN_REDIRECT_URL = 'inventory:product_list'
 
 LOGOUT_REDIRECT_URL = 'login'
 

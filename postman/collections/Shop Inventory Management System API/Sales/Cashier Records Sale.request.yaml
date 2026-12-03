@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{baseUrl}}/api/sales"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "product": "{{productId}}",
+      "quantity": 1
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{cashierToken}}"
+scripts:
+  - type: afterResponse
+    code: pm.test("Cashier can record sale", function () { pm.response.to.have.status(201); });
+    language: text/javascript
+order: 2000

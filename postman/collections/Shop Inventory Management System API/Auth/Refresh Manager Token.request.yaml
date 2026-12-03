@@ -1,0 +1,20 @@
+$kind: http-request
+url: "{{baseUrl}}/api/token/refresh"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "refresh": "{{refreshToken}}"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Token refreshed", function () { pm.response.to.have.status(200); });
+      pm.environment.set("managerToken", pm.response.json().access);
+    language: text/javascript
+order: 3000

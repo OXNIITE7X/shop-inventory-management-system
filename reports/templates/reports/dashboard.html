@@ -4,7 +4,6 @@
 
 {% block content %}
 
-<!-- Page Header -->
 <div class="mb-4">
     <h2 class="fw-bold mb-1">Reports Dashboard</h2>
     <p class="text-body-secondary mb-0">
@@ -12,17 +11,14 @@
     </p>
 </div>
 
-<!-- Stock Value -->
 <div class="row mb-4">
     <div class="col-md-6 col-lg-4">
         <div class="card border-0 shadow-sm h-100">
             <div class="card-body p-4">
                 <p class="text-body-secondary mb-2">Total Stock Value</p>
-
                 <h2 class="fw-bold mb-1">
                     ₦{{ stock_value|floatformat:2 }}
                 </h2>
-
                 <small class="text-body-secondary">
                     Current value of shop inventory
                 </small>
@@ -31,9 +27,7 @@
     </div>
 </div>
 
-<!-- Low Stock Products -->
 <div class="card border-0 shadow-sm mb-4">
-
     <div class="card-header bg-white border-0 px-4 pt-4 pb-2">
         <h5 class="fw-bold mb-1">Low Stock Products</h5>
         <p class="text-body-secondary small mb-0">
@@ -42,12 +36,9 @@
     </div>
 
     <div class="card-body p-4">
-
         {% if low_stock_products %}
-
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
-
                     <thead class="table-light">
                         <tr>
                             <th>Product</th>
@@ -62,9 +53,7 @@
                                 <td class="fw-semibold">
                                     {{ product.name }}
                                 </td>
-
                                 <td>{{ product.quantity }}</td>
-
                                 <td>
                                     <span class="badge text-bg-danger rounded-pill">
                                         Low Stock
@@ -73,30 +62,22 @@
                             </tr>
                         {% endfor %}
                     </tbody>
-
                 </table>
             </div>
-
         {% else %}
-
             <div class="text-center py-4">
                 <h6 class="fw-semibold text-success">
                     Stock Levels Healthy
                 </h6>
-
                 <p class="text-body-secondary mb-0">
                     All products have sufficient stock.
                 </p>
             </div>
-
         {% endif %}
-
     </div>
 </div>
 
-<!-- Sales Summary -->
-<div class="card border-0 shadow-sm">
-
+<div class="card border-0 shadow-sm mb-4">
     <div class="card-header bg-white border-0 px-4 pt-4 pb-2">
         <h5 class="fw-bold mb-1">Sales Summary</h5>
         <p class="text-body-secondary small mb-0">
@@ -105,10 +86,8 @@
     </div>
 
     <div class="card-body p-4">
-
         <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4">
 
-            <!-- Today's Sales -->
             <div class="col">
                 <p class="text-body-secondary mb-2">Today's Sales</p>
                 <h3 class="fw-bold mb-0">
@@ -116,7 +95,6 @@
                 </h3>
             </div>
 
-            <!-- Today's Revenue -->
             <div class="col">
                 <p class="text-body-secondary mb-2">Today's Revenue</p>
                 <h3 class="fw-bold mb-0">
@@ -124,7 +102,6 @@
                 </h3>
             </div>
 
-            <!-- Cancelled Sales -->
             <div class="col">
                 <p class="text-body-secondary mb-2">Cancelled Sales</p>
                 <h3 class="fw-bold mb-0">
@@ -132,7 +109,6 @@
                 </h3>
             </div>
 
-            <!-- Total Completed Sales -->
             <div class="col">
                 <p class="text-body-secondary mb-2">Total Completed Sales</p>
                 <h3 class="fw-bold mb-0">
@@ -140,7 +116,6 @@
                 </h3>
             </div>
 
-            <!-- Total Revenue -->
             <div class="col">
                 <p class="text-body-secondary mb-2">Total Revenue</p>
                 <h3 class="fw-bold mb-0">
@@ -148,8 +123,45 @@
                 </h3>
             </div>
 
-        </div>
+            <div class="col">
+                <p class="text-body-secondary mb-2">Sales (Last 7 Days)</p>
+                <h3 class="fw-bold mb-0">
+                    {{ sales.weekly_sales_count }}
+                </h3>
+            </div>
 
+            <div class="col">
+                <p class="text-body-secondary mb-2">Revenue (Last 7 Days)</p>
+                <h3 class="fw-bold mb-0">
+                    ₦{{ sales.weekly_revenue|floatformat:2 }}
+                </h3>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white border-0 px-4 pt-4 pb-2">
+        <h5 class="fw-bold mb-1">Best-Selling Product</h5>
+        <p class="text-body-secondary small mb-0">
+            Top-selling product within the last seven days.
+        </p>
+    </div>
+
+    <div class="card-body p-4">
+        {% if sales.best_seller %}
+            <h4 class="fw-bold mb-1">
+                {{ sales.best_seller.name }}
+            </h4>
+            <p class="text-body-secondary mb-0">
+                {{ sales.best_seller.quantity_sold }} units sold
+            </p>
+        {% else %}
+            <p class="text-body-secondary mb-0">
+                No completed sales recorded in the last seven days.
+            </p>
+        {% endif %}
     </div>
 </div>
 
